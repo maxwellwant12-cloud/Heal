@@ -28,19 +28,19 @@ var HEALO = {
   ],
 
   "companyName": "Healow",
-  "gstin": "00XXXXX0000X0Z0 (demo)",
-  "registeredOffice": "100 Sample Road, Demo City, Demo State 000000 (demo)",
-  "email": "care@healo.com",
-  "phone": "(202) 555-0100 (demo)",
+  "gstin": "05XXXXX572N1ZV",
+  "registeredOffice": "111 Salempur Mahdood, Bahadarabad Haridwar 249402",
+  "email": "care@haelowpey.com",
+  "phone": "(800) 427-1271",
 
-  "privacyContact": "Demo Contact, privacy@example.com (demo)",
-  "policyDate": "January 1, 2027 (demo)",
-  "retentionPeriod": "12 months (demo)",
+  "privacyContact": "Privacy Officer, care@haelowpey.com",
+  "policyDate": "January 1, 2027",
+  "retentionPeriod": "12 months",
   "howHealoIsPaid": "a consultancy fee for coordination, agreed with you in writing and shown on your invoice before you pay",
-  "refundTerms": "Demo text: ask for a refund by email. The fee is refundable until Healow has sent your file to a hospital, and not after that. Refunds go back to the original payment method.",
-  "legalTerms": "Demo text: these terms are governed by the laws of India, and disputes go first to good-faith discussion and then to the courts at Demo City. Liability terms to be added by counsel.",
+  "refundTerms": "Ask for a refund by email. The fee is refundable until Healow has sent your file to a hospital, and not after that. Refunds go back to the original payment method.",
+  "legalTerms": "These terms are governed by the laws of India, and disputes go first to good-faith discussion and then to the courts at Haridwar.",
 
-  "formEndpoint": "",
+  "formEndpoint": "/api/inquiry",
   "googleTagId": ""
 };
 

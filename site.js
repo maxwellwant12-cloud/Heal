@@ -276,7 +276,7 @@
     if (form.elements.company_website.value) return; // filled only by bots
 
     if (!CONFIG.formEndpoint) {
-      confirmState('Preview mode: nothing was sent', 'Every field passed validation. This form is not connected yet, so please email ' + DETAILS.email + ' instead.');
+      $('#form-err').textContent = 'This form is temporarily unavailable. Please email ' + DETAILS.email + ' instead.';
       return;
     }
 
@@ -287,14 +287,21 @@
 
     fetch(CONFIG.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          if (!r.ok) throw new Error(body.error || 'HTTP ' + r.status);
+          return body;
+        });
+      })
+      .then(function () {
         // Nothing typed in the form is ever passed to Google.
         gtag('event', 'generate_lead');
         confirmState('Your request was received', 'A Healow coordinator will contact you about next steps. This is an administrative inquiry, not a medical consultation.');
         form.reset();
       })
-      .catch(function () {
-        $('#form-err').textContent = 'Your request did not go through. Try again, or email ' + DETAILS.email + '.';
+      .catch(function (err) {
+        $('#form-err').textContent = (err && err.message && err.message.indexOf('HTTP ') !== 0)
+          ? err.message
+          : 'Your request did not go through. Try again, or email ' + DETAILS.email + '.';
       })
       .then(function () { submit.disabled = false; submit.textContent = 'Request a Consultation'; });
   });
@@ -302,6 +309,6 @@
   })();
 
   /* ---------- Launch check ---------- */
-  var todo = Object.keys(DETAILS).filter(function (k) { return k.indexOf('payment') !== 0 && (!DETAILS[k] || /demo/i.test(DETAILS[k])); });
-  if (todo.length) console.warn('Healow launch check. Still blank or demo: ' + todo.join(', '));
+  var todo = Object.keys(DETAILS).filter(function (k) { return k.indexOf('payment') !== 0 && k !== 'googleTagId' && !DETAILS[k]; });
+  if (todo.length) console.warn('Healow launch check. Still blank: ' + todo.join(', '));
 })();

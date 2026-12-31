@@ -14,6 +14,6 @@ const ready = config.paymentMethods.filter((m) => m.enabled && (m.link === 'invo
 console.log('Online payment: ' + (config.paymentsEnabled && ready.length ? 'ON (' + ready.map((m) => m.name).join(', ') + ')' : 'OFF, clients see "Call us"'));
 for (const m of config.paymentMethods) if (m.enabled && !ready.includes(m)) console.warn('WARNING: ' + m.name + ' is enabled but its link is missing or does not start with https://');
 if (config.paymentsEnabled && ready.some((m) => m.link === 'invoice-lookup') && !(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)) console.warn('WARNING: Razorpay is on but its keys are not set in Vercel.');
-console.log('Inquiry form: ' + (config.formEndpoint ? 'ON, sends to ' + config.formEndpoint : 'OFF. Add GSHEET_URL and GSHEET_SECRET in Vercel'));
-const demo = Object.keys(config).filter((k) => typeof config[k] === 'string' && (!config[k] || /demo/i.test(config[k])));
-if (demo.length) console.warn('WARNING: still blank or demo: ' + demo.join(', '));
+console.log('Inquiry form: ON, sends to ' + config.formEndpoint + (process.env.GSHEET_URL && process.env.GSHEET_SECRET ? ' (JSON/CSV + Google Sheets)' : ' (JSON/CSV)'));
+const blank = Object.keys(config).filter((k) => typeof config[k] === 'string' && k !== 'googleTagId' && !config[k]);
+if (blank.length) console.warn('WARNING: still blank: ' + blank.join(', '));

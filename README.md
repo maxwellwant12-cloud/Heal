@@ -15,7 +15,7 @@
 1. **GitHub:** this repository holds the site, with `index.html` at the top level.
 2. **Vercel:** choose **Add New > Project** and import the repository. `vercel.json` already holds the build settings.
 3. **Details:** edit `vercel-details.env`, then import or paste it under **Settings > Environment Variables**.
-4. **Redeploy** from the **Deployments** tab. The build log says whether payment is on and which details are still demo.
+4. **Redeploy** from the **Deployments** tab. The build log says whether payment is on and which details are still blank.
 
 From then on, every change on GitHub deploys by itself. After changing a value in Vercel, redeploy once.
 
