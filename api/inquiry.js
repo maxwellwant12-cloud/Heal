@@ -1,63 +1,12 @@
-// POST /api/inquiry  JSON from the consultation form -> saved to data/inquiries.json and data/inquiries.csv
-// (and forwarded to Google Sheets if GSHEET_URL and GSHEET_SECRET are configured).
+// POST /api/inquiry  JSON from the consultation form -> saved via lib/store.js
+// (Upstash Redis / Vercel KV when configured, else data/inquiries.json and data/inquiries.csv)
+// and forwarded to Google Sheets if GSHEET_URL and GSHEET_SECRET are configured.
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
 const crypto = require('crypto');
+const { saveInquiry } = require('../lib/store.js');
 
 const REQUIRED = { name: 100, specialty: 60 };
 const OPTIONAL = { email: 254, phone: 30, patient: 40, dob: 10, state: 60, timeline: 60 };
-const CSV_COLUMNS = ['id', 'submittedAt', 'name', 'specialty', 'email', 'phone', 'patient', 'dob', 'state', 'timeline', 'consentAt', 'consentTextVersion'];
-
-function resolveDataDir() {
-  const preferred = path.join(process.cwd(), 'data');
-  try {
-    fs.mkdirSync(preferred, { recursive: true });
-    fs.accessSync(preferred, fs.constants.W_OK);
-    return preferred;
-  } catch (err) {
-    if (err && ['EROFS', 'EACCES', 'EPERM'].includes(err.code)) {
-      const fallback = path.join(os.tmpdir(), 'healow-data');
-      fs.mkdirSync(fallback, { recursive: true });
-      return fallback;
-    }
-    throw err;
-  }
-}
-
-function csvCell(value) {
-  let s = value == null ? '' : String(value);
-  // Neutralize spreadsheet formula injection while keeping raw values intact in JSON.
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-  return s;
-}
-
-function saveInquiry(record) {
-  const dir = resolveDataDir();
-  const jsonPath = path.join(dir, 'inquiries.json');
-  const csvPath = path.join(dir, 'inquiries.csv');
-
-  let records = [];
-  if (fs.existsSync(jsonPath)) {
-    const raw = fs.readFileSync(jsonPath, 'utf8').trim();
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) records = parsed;
-    }
-  }
-  records.push(record);
-  const tmpPath = path.join(dir, '.inquiries.' + process.pid + '.' + Date.now() + '.tmp');
-  fs.writeFileSync(tmpPath, JSON.stringify(records, null, 2) + '\n', 'utf8');
-  fs.renameSync(tmpPath, jsonPath);
-
-  const needsHeader = !fs.existsSync(csvPath) || fs.statSync(csvPath).size === 0;
-  const line = CSV_COLUMNS.map((k) => csvCell(record[k])).join(',') + '\n';
-  fs.appendFileSync(csvPath, (needsHeader ? CSV_COLUMNS.join(',') + '\n' : '') + line, 'utf8');
-
-  return { jsonPath, csvPath };
-}
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -98,9 +47,9 @@ module.exports = async function handler(req, res) {
   };
 
   try {
-    saveInquiry(record);
+    await saveInquiry(record);
   } catch (e) {
-    console.error('Inquiry not saved locally:', e.message);
+    console.error('Inquiry not saved:', e.message);
     return res.status(500).json({ error: 'Could not save your inquiry. Please try again.' });
   }
 

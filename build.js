@@ -7,7 +7,7 @@ const out = path.join(__dirname, 'public');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out);
 fs.cpSync(path.join(__dirname, 'guides'), path.join(out, 'guides'), { recursive: true });
-for (const f of ['index.html', 'prices.html', 'faq.html', 'pay.html', 'guides.html', 'guides.css', 'site.css', 'site.js', 'content.js']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));
+for (const f of ['index.html', 'prices.html', 'faq.html', 'pay.html', 'guides.html', 'admin.html', 'guides.css', 'site.css', 'site.js', 'content.js']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));
 fs.writeFileSync(path.join(out, 'details.js'), 'var HEALO = ' + JSON.stringify(config, null, 2) + ';\n');
 
 const ready = config.paymentMethods.filter((m) => m.enabled && (m.link === 'invoice-lookup' || /^https:\/\//.test(m.link)));

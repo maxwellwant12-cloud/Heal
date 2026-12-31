@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Healow Admin | Inquiries</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+  .admin-wrap { max-width: 1280px; margin: 0 auto; padding: 32px 20px 64px; }
+  .admin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 1.125rem; text-decoration: none; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); display: inline-block; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .8125rem; font-weight: 600; }
+  .badge-ok { background: var(--mint); color: var(--teal-900); }
+  .badge-warn { background: #FEF3C7; color: #92400E; }
+  .login-card { max-width: 440px; margin: 72px auto; padding: 32px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
+  .login-card h1 { font-size: 1.75rem; margin: 0 0 8px; }
+  .field { margin-top: 20px; }
+  .notice { margin: 20px 0; padding: 14px 18px; border-radius: 12px; font-size: .9375rem; border: 1px solid #FDE68A; background: #FFFBEB; color: #78350F; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 24px 0; }
+  .stat { padding: 18px 20px; background: var(--mist); border: 1px solid var(--line); border-radius: 14px; }
+  .stat-label { font-size: .8125rem; font-weight: 600; color: var(--field); text-transform: uppercase; letter-spacing: .04em; }
+  .stat-value { margin-top: 6px; font-size: 1.5rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 16px; }
+  .search-input { min-width: 240px; max-width: 360px; flex: 1; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+  table { width: 100%; border-collapse: collapse; min-width: 920px; font-size: .9375rem; }
+  thead th { text-align: left; padding: 12px 14px; background: var(--mist); color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  tbody td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--body); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: #F8FAFC; }
+  .td-name { color: var(--ink); font-weight: 600; }
+  .td-nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .empty { padding: 48px 20px; text-align: center; color: var(--field); }
+</style>
+</head>
+<body>
+<div class="admin-wrap">
+  <header class="admin-head">
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>Healow Admin</a>
+      <span id="storage-badge" class="badge badge-ok" hidden></span>
+    </div>
+    <div class="actions">
+      <a class="btn btn-quiet btn-small" href="/">View site</a>
+      <button type="button" id="logout-btn" class="btn btn-quiet btn-small" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <section id="login-view" class="login-card" hidden>
+    <h1>Sign in</h1>
+    <p style="margin:0">Enter your admin password to view and export consultation inquiries.</p>
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label class="label" for="admin-password">Admin password</label>
+        <input class="input" id="admin-password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="err" id="login-err" role="alert" style="margin-top:10px"></p>
+      <button class="btn btn-primary" id="login-submit" type="submit" style="width:100%;margin-top:14px">Sign in</button>
+    </form>
+  </section>
+
+  <main id="dashboard-view" hidden>
+    <div id="storage-warning" class="notice" hidden>
+      <strong>Temporary storage warning:</strong> Inquiries on this deployment are currently saved to ephemeral <code>/tmp</code> storage, which resets when serverless instances restart. Connect <strong>Upstash Redis</strong> (or Vercel KV) in Vercel Storage to persist inquiries permanently on the live site.
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Total Inquiries</div>
+        <div class="stat-value" id="stat-total">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Showing</div>
+        <div class="stat-value" id="stat-shown">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Latest Submission</div>
+        <div class="stat-value" id="stat-latest" style="font-size:1.05rem">&mdash;</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input class="input search-input" id="search" type="search" placeholder="Filter by name, specialty, email, phone, or state">
+      <div class="actions">
+        <button type="button" id="refresh-btn" class="btn btn-quiet btn-small">Refresh</button>
+        <a id="download-json" class="btn btn-quiet btn-small" href="/api/admin?format=json">Download JSON</a>
+        <a id="download-csv" class="btn btn-primary btn-small" href="/api/admin?format=csv">Download CSV</a>
+      </div>
+    </div>
+
+    <p class="err" id="dash-err" role="alert"></p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Received</th>
+            <th>Name</th>
+            <th>Specialty</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>For Whom</th>
+            <th>DOB</th>
+            <th>US State</th>
+            <th>Timeline</th>
+            <th>Consent</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty-state" class="empty" hidden>No inquiries yet.</div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var allRecords = [];
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function showLogin(msg) {
+    $('dashboard-view').hidden = true;
+    $('logout-btn').hidden = true;
+    $('storage-badge').hidden = true;
+    $('login-view').hidden = false;
+    $('login-err').textContent = msg || '';
+    setTimeout(function () { $('admin-password').focus(); }, 0);
+  }
+
+  function setStorageUI(storage, persistent) {
+    var badge = $('storage-badge');
+    badge.hidden = false;
+    if (storage === 'kv') {
+      badge.className = 'badge badge-ok';
+      badge.textContent = 'Storage: Upstash Redis (persistent)';
+    } else if (storage === 'local') {
+      badge.className = 'badge badge-ok';
+      badge.textContent = 'Storage: Local JSON / CSV';
+    } else {
+      badge.className = 'badge badge-warn';
+      badge.textContent = 'Storage: Temporary (/tmp)';
+    }
+    $('storage-warning').hidden = !!persistent;
+  }
+
+  function renderRows() {
+    var q = ($('search').value || '').trim().toLowerCase();
+    var filtered = q
+      ? allRecords.filter(function (r) {
+          return ['name', 'specialty', 'email', 'phone', 'state', 'patient', 'timeline', 'id']
+            .some(function (k) { return String(r[k] || '').toLowerCase().indexOf(q) !== -1; });
+        })
+      : allRecords;
+
+    $('stat-total').textContent = String(allRecords.length);
+    $('stat-shown').textContent = String(filtered.length);
+    $('stat-latest').textContent = allRecords.length ? fmtDate(allRecords[0].submittedAt) : '—';
+
+    var tbody = $('rows');
+    tbody.textContent = '';
+
+    if (!filtered.length) {
+      $('empty-state').hidden = false;
+      $('empty-state').textContent = allRecords.length ? 'No matching inquiries.' : 'No inquiries yet.';
+      return;
+    }
+    $('empty-state').hidden = true;
+
+    filtered.forEach(function (r) {
+      var tr = document.createElement('tr');
+      var cells = [
+        { val: fmtDate(r.submittedAt), cls: 'td-nowrap' },
+        { val: r.name || '—', cls: 'td-name' },
+        { val: r.specialty || '—' },
+        { val: r.email || '—' },
+        { val: r.phone || '—', cls: 'td-nowrap' },
+        { val: r.patient || '—' },
+        { val: r.dob || '—', cls: 'td-nowrap' },
+        { val: r.state || '—' },
+        { val: r.timeline || '—' },
+        { val: r.consentTextVersion || (r.consentAt ? 'Yes' : '—'), cls: 'td-nowrap' }
+      ];
+      cells.forEach(function (c) {
+        var td = document.createElement('td');
+        if (c.cls) td.className = c.cls;
+        td.textContent = c.val;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function loadInquiries() {
+    $('dash-err').textContent = '';
+    return fetch('/api/admin', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          if (r.status === 401) {
+            showLogin();
+            return;
+          }
+          if (r.status === 503) {
+            showLogin(body.error || 'Admin access is not configured yet.');
+            return;
+          }
+          if (!r.ok) {
+            throw new Error(body.error || 'Could not load inquiries.');
+          }
+          allRecords = Array.isArray(body.records) ? body.records : [];
+          setStorageUI(body.storage, body.persistent);
+          $('login-view').hidden = true;
+          $('dashboard-view').hidden = false;
+          $('logout-btn').hidden = false;
+          renderRows();
+        });
+      })
+      .catch(function (err) {
+        $('dash-err').textContent = err.message || 'Could not load inquiries.';
+      });
+  }
+
+  $('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pw = $('admin-password').value;
+    if (!pw) {
+      $('login-err').textContent = 'Enter your password.';
+      return;
+    }
+    $('login-submit').disabled = true;
+    $('login-err').textContent = '';
+    fetch('/api/admin', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'login', password: pw })
+    })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          if (!r.ok) throw new Error(body.error || 'Sign in failed.');
+          $('admin-password').value = '';
+          return loadInquiries();
+        });
+      })
+      .catch(function (err) {
+        $('login-err').textContent = err.message || 'Sign in failed.';
+      })
+      .then(function () {
+        $('login-submit').disabled = false;
+      });
+  });
+
+  $('logout-btn').addEventListener('click', function () {
+    fetch('/api/admin', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'logout' })
+    }).then(function () {
+      allRecords = [];
+      $('rows').textContent = '';
+      showLogin();
+    });
+  });
+
+  $('refresh-btn').addEventListener('click', loadInquiries);
+  $('search').addEventListener('input', renderRows);
+
+  loadInquiries();
+})();
+</script>
+</body>
+</html>
